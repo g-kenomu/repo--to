@@ -1,0 +1,515 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EasyRef - 瞬間・参考文献メーカー</title>
+    <!-- Google Fonts for modern typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .main-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 700px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-top: 40px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Section */
+        .header {
+            background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+            padding: 2rem;
+            text-align: center;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .header p {
+            margin: 0.5rem 0 0;
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        /* Input Section */
+        .content {
+            padding: 2rem;
+            flex-grow: 1;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        input[type="url"] {
+            width: 100%;
+            padding: 16px 16px;
+            padding-right: 120px; /* Space for button */
+            font-size: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            box-sizing: border-box;
+        }
+
+        input[type="url"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .generate-btn {
+            position: absolute;
+            right: 8px;
+            top: 8px;
+            bottom: 8px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .generate-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .generate-btn:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        /* Loading Animation */
+        .loader-container {
+            display: none;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #e5e7eb;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Results List Container */
+        .results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Individual Source Card */
+        .source-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .source-header {
+            background: #f8fafc;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .source-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-main);
+            margin: 0 0 4px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .source-url {
+            font-size: 0.8rem;
+            color: var(--text-sub);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .citation-entry {
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .citation-entry:last-child {
+            border-bottom: none;
+        }
+
+        .style-badge {
+            display: inline-block;
+            background: #e0e7ff;
+            color: #4338ca;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .citation-content {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: #333;
+            margin-bottom: 0.75rem;
+            word-wrap: break-word;
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .copy-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background-color: white;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .copy-btn.copied {
+            background-color: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-sub);
+        }
+
+        /* Error Message */
+        .error-msg {
+            display: none;
+            color: var(--error);
+            background: #fef2f2;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            text-align: center;
+            border: 1px solid #fee2e2;
+        }
+        
+        .clear-btn-container {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+        }
+        
+        .clear-all-btn {
+            background: none;
+            border: none;
+            color: var(--text-sub);
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .clear-all-btn:hover {
+            color: var(--error);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <div class="header">
+            <h1>EasyRef Generator</h1>
+            <p>URLを貼るだけで、レポート用の参考文献形式を自動生成</p>
+        </div>
+
+        <div class="content">
+            <div id="errorMessage" class="error-msg"></div>
+
+            <div class="input-group">
+                <input type="url" id="urlInput" placeholder="https://www.example.com/article..." onkeypress="handleEnter(event)">
+                <button id="generateBtn" class="generate-btn" onclick="generateCitation()">作成する</button>
+            </div>
+
+            <div class="loader-container" id="loader">
+                <div class="spinner"></div>
+            </div>
+
+            <div class="clear-btn-container">
+                <button class="clear-all-btn" onclick="clearAll()" id="clearBtn" style="display:none">履歴をクリア</button>
+            </div>
+            
+            <div id="resultsList" class="results-list">
+                <!-- Results will pile up here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        &copy; 2024 EasyRef Tool. Privacy focused. No data stored.
+    </div>
+
+    <script>
+        function handleEnter(event) {
+            if (event.key === 'Enter') {
+                generateCitation();
+            }
+        }
+
+        async function generateCitation() {
+            const urlInput = document.getElementById('urlInput');
+            const btn = document.getElementById('generateBtn');
+            const loader = document.getElementById('loader');
+            const errorMsg = document.getElementById('errorMessage');
+            
+            const targetUrl = urlInput.value.trim();
+
+            // Reset Error only
+            errorMsg.style.display = 'none';
+            
+            // Validation
+            if (!targetUrl) return;
+            if (!targetUrl.startsWith('http')) {
+                showError("URLは http または https から始めてください。");
+                return;
+            }
+
+            // Start Loading
+            btn.disabled = true;
+            btn.innerText = "取得中...";
+            loader.style.display = 'flex';
+
+            try {
+                // Using Microlink API
+                const apiUrl = `https://api.microlink.io/?url=${encodeURIComponent(targetUrl)}`;
+                const response = await fetch(apiUrl);
+                const json = await response.json();
+
+                if (json.status !== 'success') {
+                    throw new Error('サイト情報の取得に失敗しました。');
+                }
+
+                const data = json.data;
+                addCitationCard(data, targetUrl);
+                
+                // Clear input after success for next entry
+                urlInput.value = '';
+                document.getElementById('clearBtn').style.display = 'block';
+
+            } catch (error) {
+                console.error(error);
+                showError("情報の取得に失敗しました。URLが正しいか確認してください。");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "作成する";
+                loader.style.display = 'none';
+            }
+        }
+
+        function addCitationCard(data, url) {
+            const listContainer = document.getElementById('resultsList');
+            
+            // Data Cleaning
+            const title = data.title || "No Title";
+            const publisher = data.publisher || new URL(url).hostname;
+            const author = data.author || data.publisher || "著作者不明";
+            
+            // Date processing
+            let dateObj = data.date ? new Date(data.date) : null;
+            const today = new Date();
+            const year = dateObj ? dateObj.getFullYear() : "n.d.";
+            const accessDateSIST = `${today.getFullYear()}/${today.getMonth() + 1}/${today.getDate()}`;
+            
+            // Formats
+            // APA
+            const apaHtml = `${escapeHtml(author)}. (${year}). <i>${escapeHtml(title)}</i>. ${escapeHtml(publisher)}. ${url}`;
+            
+            // SIST 02
+            const sistHtml = `${escapeHtml(author)}. “${escapeHtml(title)}”. ${escapeHtml(publisher)}. ${year}, ${url}, (参照 ${accessDateSIST}).`;
+
+            // Create DOM Elements
+            const card = document.createElement('div');
+            card.className = 'source-card';
+            
+            card.innerHTML = `
+                <div class="source-header">
+                    <h3 class="source-title">${escapeHtml(title)}</h3>
+                    <div class="source-url">${escapeHtml(url)}</div>
+                </div>
+                
+                <div class="citation-entry">
+                    <span class="style-badge">SIST 02</span>
+                    <div class="citation-content">${sistHtml}</div>
+                    <div class="action-row">
+                        <button class="copy-btn" onclick="copyFromCard(this)">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                            コピー
+                        </button>
+                    </div>
+                </div>
+
+                <div class="citation-entry">
+                    <span class="style-badge">APA Style</span>
+                    <div class="citation-content">${apaHtml}</div>
+                    <div class="action-row">
+                        <button class="copy-btn" onclick="copyFromCard(this)">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                            コピー
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            // Append to the list (piling up at bottom)
+            listContainer.appendChild(card);
+            
+            // Optional: Scroll to the new card
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function clearAll() {
+            document.getElementById('resultsList').innerHTML = '';
+            document.getElementById('clearBtn').style.display = 'none';
+        }
+
+        function showError(message) {
+            const el = document.getElementById('errorMessage');
+            el.textContent = message;
+            el.style.display = 'block';
+        }
+
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Context-aware copy function
+        function copyFromCard(btnElement) {
+            // Find the citation content div within the same container
+            const container = btnElement.closest('.citation-entry');
+            const contentElement = container.querySelector('.citation-content');
+            const originalText = btnElement.innerHTML;
+            
+            // Method 1: Modern API
+            if (navigator.clipboard && navigator.clipboard.write) {
+                const type = "text/html";
+                const blob = new Blob([contentElement.innerHTML], { type });
+                const data = [new ClipboardItem({ [type]: blob })];
+
+                navigator.clipboard.write(data).then(() => {
+                    showCopiedState(btnElement, originalText);
+                }).catch(() => {
+                    // Fallback
+                    navigator.clipboard.writeText(contentElement.innerText).then(() => {
+                        showCopiedState(btnElement, originalText);
+                    });
+                });
+            } else {
+                // Method 2: Fallback
+                const range = document.createRange();
+                range.selectNode(contentElement);
+                window.getSelection().removeAllRanges();
+                window.getSelection().addRange(range);
+                
+                try {
+                    document.execCommand('copy');
+                    showCopiedState(btnElement, originalText);
+                } catch (err) {
+                    alert('コピーできませんでした');
+                }
+                
+                window.getSelection().removeAllRanges();
+            }
+        }
+
+        function showCopiedState(btn, originalContent) {
+            btn.innerHTML = `
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                完了!
+            `;
+            btn.classList.add('copied');
+            
+            setTimeout(() => {
+                btn.innerHTML = originalContent;
+                btn.classList.remove('copied');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
